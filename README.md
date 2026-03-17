@@ -1,53 +1,385 @@
-# BoardgameListingWebApp
+# Jenkins + SonarQube CI Pipeline for Java Application
 
-## Description
+## Project Overview
 
-**Board Game Database Full-Stack Web Application.**
-This web application displays lists of board games and their reviews. While anyone can view the board game lists and reviews, they are required to log in to add/ edit the board games and their reviews. The 'users' have the authority to add board games to the list and add reviews, and the 'managers' have the authority to edit/ delete the reviews on top of the authorities of users.  
+This project demonstrates how to build a **CI pipeline using Jenkins and SonarQube** for a Java-based application (Board Game project).
+The pipeline performs **code compilation, static code analysis, and quality gate validation** automatically.
 
-## Technologies
+The goal is to ensure that every code change is **analyzed for code quality, bugs, vulnerabilities, and code coverage** before it is accepted.
 
-- Java
-- Spring Boot
-- Amazon Web Services(AWS) EC2
-- Thymeleaf
-- Thymeleaf Fragments
-- HTML5
-- CSS
-- JavaScript
-- Spring MVC
-- JDBC
-- H2 Database Engine (In-memory)
-- JUnit test framework
-- Spring Security
-- Twitter Bootstrap
-- Maven
+Key features implemented in this project:
 
-## Features
+* Jenkins CI Pipeline
+* Maven Build Automation
+* SonarQube Static Code Analysis
+* Quality Gate Validation
+* Webhook Integration between SonarQube and Jenkins
+* Automated Code Coverage Check
 
-- Full-Stack Application
-- UI components created with Thymeleaf and styled with Twitter Bootstrap
-- Authentication and authorization using Spring Security
-  - Authentication by allowing the users to authenticate with a username and password
-  - Authorization by granting different permissions based on the roles (non-members, users, and managers)
-- Different roles (non-members, users, and managers) with varying levels of permissions
-  - Non-members only can see the boardgame lists and reviews
-  - Users can add board games and write reviews
-  - Managers can edit and delete the reviews
-- Deployed the application on AWS EC2
-- JUnit test framework for unit testing
-- Spring MVC best practices to segregate views, controllers, and database packages
-- JDBC for database connectivity and interaction
-- CRUD (Create, Read, Update, Delete) operations for managing data in the database
-- Schema.sql file to customize the schema and input initial data
-- Thymeleaf Fragments to reduce redundancy of repeating HTML elements (head, footer, navigation)
+---
 
-## How to Run
+# Architecture
 
-1. Clone the repository
-2. Open the project in your IDE of choice
-3. Run the application
-4. To use initial user data, use the following credentials.
-  - username: bugs    |     password: bunny (user role)
-  - username: daffy   |     password: duck  (manager role)
-5. You can also sign-up as a new user and customize your role to play with the application! 😊
+```
+Developer → GitHub Repository → Jenkins Pipeline
+                     │
+                     ▼
+               Maven Compile
+                     |
+                     ▼
+                Maven Test
+                     │
+                     ▼
+             SonarQube Analysis
+                     │
+                     ▼
+             Quality Gate Check
+                     │
+                     ▼
+               Build Result
+```
+
+---
+
+# Technologies Used
+
+| Tool      | Purpose                 |
+| --------- | ----------------------- |
+| Jenkins   | CI/CD automation server |
+| SonarQube | Static code analysis    |
+| Maven     | Java build automation   |
+| GitHub    | Source code repository  |
+| Java      | Application language    |
+
+---
+
+# Prerequisites
+
+Before implementing the pipeline, make sure the following are installed:
+
+* Java JDK (17 recommended)
+* Jenkins
+* SonarQube Server
+* Maven
+* Git
+
+---
+
+# Step 1 — Install Java
+
+Update the system and install Java:
+
+```bash
+sudo apt update
+sudo apt install openjdk-17-jdk -y
+```
+
+Verify installation:
+
+```bash
+java -version
+```
+
+---
+
+# Step 2 — Install Jenkins
+
+Add Jenkins repository:
+
+```bash
+curl -fsSL https://pkg.jenkins.io/debian/jenkins.io-2023.key | sudo tee \
+/usr/share/keyrings/jenkins-keyring.asc > /dev/null
+```
+
+Add repository:
+
+```bash
+echo deb [signed-by=/usr/share/keyrings/jenkins-keyring.asc] \
+https://pkg.jenkins.io/debian binary/ | sudo tee \
+/etc/apt/sources.list.d/jenkins.list > /dev/null
+```
+
+Install Jenkins:
+
+```bash
+sudo apt update
+sudo apt install jenkins -y
+```
+
+Start Jenkins:
+
+```bash
+sudo systemctl start jenkins
+sudo systemctl enable jenkins
+```
+
+Check status:
+
+```bash
+sudo systemctl status jenkins
+```
+
+Access Jenkins:
+
+```
+http://<server-ip>:8080
+```
+
+Retrieve Jenkins admin password:
+
+```bash
+sudo cat /var/lib/jenkins/secrets/initialAdminPassword
+```
+
+---
+
+# Step 3 — Install SonarQube
+
+Download SonarQube:
+
+```bash
+wget https://binaries.sonarsource.com/Distribution/sonarqube/sonarqube-9.9.1.69595.zip
+```
+
+Unzip the package:
+
+```bash
+unzip sonarqube-9.9.1.69595.zip
+```
+
+Navigate to the directory:
+
+```bash
+cd sonarqube-9.9.1.69595/bin/linux-x86-64
+```
+
+Start SonarQube:
+
+```bash
+./sonar.sh start
+```
+
+Check status:
+
+```bash
+./sonar.sh status
+```
+
+Access SonarQube dashboard:
+
+```
+http://<server-ip>:9000
+```
+
+Default login:
+
+```
+username: admin
+password: admin
+```
+
+---
+
+# Step 4 — Install Required Jenkins Plugins
+
+Inside Jenkins go to:
+
+```
+Manage Jenkins → Manage Plugins
+```
+
+Install the following plugins:
+
+* SonarQube Scanner
+* Pipeline
+* Git
+* Maven Integration
+
+Restart Jenkins after installation.
+
+---
+
+# Step 5 — Configure SonarQube in Jenkins
+
+Go to:
+
+```
+Manage Jenkins → Configure System
+```
+
+Find **SonarQube Servers** section.
+
+Add new SonarQube server:
+
+```
+Name: SonarQube
+Server URL: http://<server-ip>:9000
+```
+
+Generate token from SonarQube:
+
+```
+SonarQube → My Account → Security → Generate Token
+```
+
+Add this token in Jenkins credentials.
+
+---
+
+# Step 6 — Configure Maven in Jenkins
+
+Navigate to:
+
+```
+Manage Jenkins → Global Tool Configuration
+```
+
+Add Maven installation:
+
+```
+Name: maven3
+Install automatically
+```
+
+---
+
+# Step 7 — Create Jenkins Pipeline
+
+Create a new pipeline job:
+
+```
+New Item → Pipeline
+```
+
+Connect it to your GitHub repository.
+
+Example pipeline stages include:
+
+* Git checkout
+* Maven compilation
+* Maven Testing
+* SonarQube code analysis
+* Quality Gate check
+* Maven Build
+
+---
+
+# Jenkinsfile
+
+```groovy
+pipeline {
+    agent any
+    
+    tools{
+        maven 'maven3'
+    }
+    environment{
+        SCANNER_HOME= tool 'sonar-scanner'
+    }
+
+    stages {
+        stage('Git Checkout') {
+            steps {
+                git branch: 'main', url: 'https://github.com/Hanzala-Israr/jenkins-multibranch-boardgame.git'
+            }
+        }
+        
+        stage('Compilation') {
+            steps {
+                sh 'mvn compile'
+            }
+        }
+        
+        stage('Testing') {
+            steps {
+                sh 'mvn test'
+            }
+        }
+        
+        stage('SonarQube Analysis') {
+            steps {
+                withSonarQubeEnv('sonar') {
+                  sh ''' $SCANNER_HOME/bin/sonar-scanner -Dsonar.projectName=Boardgame \
+                  -Dsonar.projectKey=Boardgame \
+                  -Dsonar.java.binaries=target '''
+                }
+            }
+        }
+        
+        stage('Quality Gate Check') {
+            steps {
+                timeout(time: 1, unit: 'HOURS') {
+                    waitForQualityGate abortPipeline: false, credentialsId: 'sonar-token'
+                }
+            }
+        }
+        
+        stage('Build') {
+            steps {
+                sh 'mvn package'
+            }
+        }
+    }
+}
+```
+
+---
+
+# Step 8 — Configure SonarQube Webhook
+
+To enable automatic quality gate feedback:
+
+Go to:
+
+```
+SonarQube → Project Settings → Webhooks
+```
+
+Add webhook:
+
+```
+http://<jenkins-server>:8080/sonarqube-webhook/
+```
+
+This allows SonarQube to send analysis results back to Jenkins.
+
+---
+
+# Step 9 — Run the Pipeline
+
+Commit your code and run the Jenkins pipeline.
+
+The pipeline will perform:
+
+1. Code checkout
+2. Maven compilation
+3. SonarQube analysis
+4. Quality gate verification
+
+If the **quality gate fails**, Jenkins will automatically **fail the pipeline**.
+
+---
+
+# Code Quality Metrics Provided by SonarQube
+
+SonarQube analyzes:
+
+* Bugs
+* Vulnerabilities
+* Code Smells
+* Code Coverage
+* Duplication
+* Maintainability Rating
+
+---
+
+# Author
+
+**Hanzala Israr**
+
+---
+<img width="1823" height="1865" alt="image" src="https://github.com/user-attachments/assets/ca3d7590-35a7-4ef7-88c6-f191ce0f3be7" />
+
+
+---
+<img width="1823" height="1232" alt="image" src="https://github.com/user-attachments/assets/1b142792-603f-4b5f-88c4-7465d087359c" />
